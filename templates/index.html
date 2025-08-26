@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TeleGramBangla: Bengali SMS Spam Detection</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* CSS Custom Properties (Theme Variables) */
+        :root {
+            --background-color: #1a202c; /* Dark Slate Blue */
+            --container-bg: #2d3748;     /* Lighter Slate */
+            --primary-accent: #6366f1;   /* Modern Indigo */
+            --accent-hover: #4f46e5;     /* Darker Indigo */
+            --text-primary: #f7fafc;     /* Off-white */
+            --text-secondary: #a0aec0;   /* Light Gray */
+            --border-color: rgba(160, 174, 192, 0.2);
+            --success-color: #38a169;    /* Green */
+            --danger-color: #e53e3e;     /* Red */
+        }
+
+        /* General Reset & Body Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.05) 1px, transparent 0);
+            background-size: 20px 20px;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        header h1 {
+            font-family: 'Poppins', sans-serif;
+            font-size: clamp(2rem, 5vw, 2.5rem); /* Responsive font size */
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+        }
+
+        header p {
+            font-size: clamp(0.9rem, 2.5vw, 1rem);
+            max-width: 600px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* Main App Container */
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--container-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        /* Form Elements */
+        textarea {
+            width: 100%;
+            height: 140px;
+            padding: 1rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background-color: #1a202c;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            resize: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        textarea::placeholder {
+            color: var(--text-secondary);
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-accent);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.4);
+        }
+
+        button {
+            width: 100%;
+            padding: 0.875rem;
+            margin-top: 1rem;
+            font-size: 1rem;
+            font-weight: 500;
+            font-family: 'Poppins', sans-serif;
+            background: var(--primary-accent);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+
+        button:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background: #4a5568;
+            cursor: not-allowed;
+            transform: translateY(0);
+        }
+        
+        /* Result Box */
+        .result-box {
+            margin-top: 1.5rem;
+            padding: 1.25rem;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 1.25rem;
+            font-weight: 500;
+            font-family: 'Poppins', sans-serif;
+            animation: popIn 0.5s ease-out;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Specific styles for SPAM */
+        .result-box.is-spam {
+            background-color: rgba(229, 62, 62, 0.1);
+            color: #fc8181; /* Light Red */
+            border: 1px solid var(--danger-color);
+        }
+        
+        /* Specific styles for NOT SPAM (Ham) */
+        .result-box.is-ham {
+            background-color: rgba(56, 161, 105, 0.1);
+            color: #68d391; /* Light Green */
+            border: 1px solid var(--success-color);
+        }
+
+        .confidence {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 400;
+            opacity: 0.8;
+        }
+
+        /* Features Section */
+        .features {
+            margin-top: 3rem;
+            max-width: 700px;
+            text-align: center;
+            animation: fadeInUp 1s ease-out 0.2s;
+            opacity: 0;
+            animation-fill-mode: forwards;
+        }
+
+        .features h2 {
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--text-primary);
+        }
+
+        .features ul {
+            list-style: none;
+            padding: 0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        .features li {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            background: var(--container-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .features li svg {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+            color: var(--primary-accent);
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>📩 TeleGramBangla</h1>
+    <p>A modern Bengali SMS Spam Detection system to protect you from fraud, phishing, and unwanted messages using advanced NLP and machine learning techniques.</p>
+</header>
+
+<div class="container">
+    <form method="POST" id="smsForm">
+        <textarea name="message" id="message" placeholder="আপনার বাংলা বার্তাটি এখানে লিখুন...">{{ message_text }}</textarea><br>
+        <button type="submit" id="submitBtn">Check Message</button>
+    </form>
+
+    {% if result %}
+    <div class="result-box {% if result == 'Spam' %}is-spam{% else %}is-ham{% endif %}">
+        Prediction: {{ result }}
+        {% if confidence %}
+        <div class="confidence">Confidence: {{ confidence }}%</div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<div class="features">
+    <h2>✨ Key Features</h2>
+    <ul>
+        <li>
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.375a6.375 6.375 0 006.375-6.375V9.75A6.375 6.375 0 0012 3.375A6.375 6.375 0 005.625 9.75v2.25A6.375 6.375 0 0012 18.375z" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 21.75a2.625 2.625 0 002.625-2.625v-2.25H9.375v2.25A2.625 2.625 0 0012 21.75z" /></svg>
+            Real-time Detection
+        </li>
+        <li>
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.125-.504 1.125-1.125V14.25m-17.25 4.5v-1.875a3.375 3.375 0 013.375-3.375h9.75a3.375 3.375 0 013.375 3.375v1.875m-17.25 4.5a3.375 3.375 0 003.375 3.375h9.75a3.375 3.375 0 003.375-3.375m-17.25 4.5L3 17.25m18 1.5l-1.5-1.5m-15-6a4.5 4.5 0 019 0" /></svg>
+            Bengali & Banglish Support
+        </li>
+        <li>
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
+            Detects Scams & Phishing
+        </li>
+        <li>
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg>
+            Lightweight and Fast
+        </li>
+    </ul>
+</div>
+
+<script>
+    const messageInput = document.getElementById("message");
+    const submitBtn = document.getElementById("submitBtn");
+
+    function toggleButton() {
+        submitBtn.disabled = messageInput.value.trim() === "";
+    }
+
+    // Run on page load and on input
+    messageInput.addEventListener("input", toggleButton);
+    toggleButton();
+</script>
+
+</body>
+</html>
